@@ -149,36 +149,7 @@ other_threads_startup:
 	cmplwi  %r3,1
 	beq	1f
 
-	// init_regs without HID1: on DD1, writing HID1 while running from SRAM
-	// hangs the core. start_from_rom sets it once we run from RAM.
-	or	%r2, %r2, %r2	// normal priority
-	li	%r3, 0
-	mtspr	hid0, %r3
-	sync
-	isync
-
-	li	%r3, 0x3f00
-	rldicr	%r3, %r3, 32,31
-	mtspr	hid4, %r3
-	sync
-	isync
-
-	lis	%r3, 1
-	ori	%r3,%r3, 0x8038
-	rldicr	%r3, %r3, 32,31
-	mtspr	hid6, %r3
-	sync
-	isync
-
-	lis	%r3, 0x1d
-	mtspr	tscr, %r3
-	sync
-	isync
-
-	li	%r3, 0x1000
-	mtspr	ttr, %r3
-	sync
-	isync
+	bl	init_regs
 	
 	li	%r3,0
 	mtspr	hrmor,%r3
@@ -219,6 +190,12 @@ init_regs:
 	sync
 	isync
 
+	// DD1 hangs if HID1 is written while running from SRAM
+	mfpvr	%r3
+	srwi	%r3, %r3, 8
+	cmplwi	%r3, 0x7101
+	beq	skip_hid1_dd1
+
 	lis	%r3, 0x9c30
 	ori	%r3,%r3, 0x1040
 	rldicr	%r3, %r3, 32,31
@@ -226,6 +203,7 @@ init_regs:
 	sync
 	isync
 
+skip_hid1_dd1:
 	lis	%r3, 1
 	ori	%r3,%r3, 0x8038
 	rldicr	%r3, %r3, 32,31
